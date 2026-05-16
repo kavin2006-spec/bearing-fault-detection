@@ -1,0 +1,48 @@
+# Data — never commit raw sensor data
+data/raw/
+data/processed/
+data/features/
+
+# Trained models — too large for git
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Reports output (keep structure, not generated files)
+reports/figures/*.png
+reports/figures/*.pdf
+reports/*.html
+
+# Logs
+*.log
+logs/

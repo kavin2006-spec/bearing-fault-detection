@@ -1,0 +1,172 @@
+# =============================================================================
+# Bearing Fault Detection — Central Configuration
+# =============================================================================
+
+project:
+  name: "bearing-fault-detection"
+  version: "1.0.0"
+  seed: 42
+
+# -----------------------------------------------------------------------------
+# Paths (relative to project root)
+# -----------------------------------------------------------------------------
+paths:
+  raw_data: "data/raw"
+  processed_data: "data/processed"
+  features: "data/features"
+  models: "models"
+  reports: "reports"
+  figures: "reports/figures"
+
+# -----------------------------------------------------------------------------
+# CWRU Dataset Configuration
+# Bearing geometry for DE (Drive End) bearing: SKF 6205-2RS JEM
+# -----------------------------------------------------------------------------
+cwru:
+  # Sampling rates available in CWRU
+  sampling_rates:
+    - 12000 # 12 kHz — standard load tests
+    - 48000 # 48 kHz — high-resolution tests (motor DE end)
+
+  # Fault classes
+  fault_classes:
+    normal: 0
+    inner_race: 1
+    outer_race: 2
+    ball: 3
+
+  # Fault diameters (inches) used as severity levels
+  fault_diameters:
+    - 0.007
+    - 0.014
+    - 0.021
+
+  # Motor loads tested (horsepower)
+  loads: [0, 1, 2, 3]
+
+  # SKF 6205-2RS bearing geometry constants
+  # Used to compute theoretical fault frequencies
+  bearing_geometry:
+    n_balls: 9
+    pitch_diameter: 1.537 # inches
+    ball_diameter: 0.331 # inches
+    contact_angle: 0 # degrees (approx for this bearing)
+
+  # Approximate fault frequency multipliers (at shaft_rpm / 60 Hz)
+  # BPFO = 3.585 * shaft_freq
+  # BPFI = 5.415 * shaft_freq
+  # BSF  = 2.357 * shaft_freq
+  # FTF  = 0.398 * shaft_freq
+  fault_freq_multipliers:
+    BPFO: 3.585
+    BPFI: 5.415
+    BSF: 2.357
+    FTF: 0.398
+
+  # Shaft speed per load (RPM) — approximate from CWRU documentation
+  shaft_rpm:
+    load_0: 1797
+    load_1: 1772
+    load_2: 1750
+    load_3: 1730
+
+# -----------------------------------------------------------------------------
+# Signal Processing Parameters
+# -----------------------------------------------------------------------------
+signal:
+  # Segmentation
+  window_size: 4096 # samples per window (power of 2 for FFT efficiency)
+  window_overlap: 0.5 # 50% overlap between windows
+  window_function: "hann" # windowing function for FFT
+
+  # Bandpass filter for envelope analysis
+  # Target the structural resonance band (typical for rolling element bearings)
+  bandpass:
+    low_hz: 2000 # lower edge of resonance band
+    high_hz: 5500 # upper edge of resonance band (must stay below Nyquist = fs/2)
+    order: 4 # Butterworth filter order
+
+  # FFT
+  fft_zero_pad_factor: 2 # zero-pad by this factor for frequency resolution
+
+# -----------------------------------------------------------------------------
+# Feature Extraction
+# -----------------------------------------------------------------------------
+features:
+  time_domain:
+    - rms
+    - peak
+    - crest_factor
+    - kurtosis_raw
+    - skewness
+    - shape_factor
+    - impulse_factor
+
+  frequency_domain:
+    - spectral_entropy
+    - spectral_centroid
+    - bpfi_energy
+    - bpfo_energy
+    - bsf_energy
+    - ftf_energy
+
+  envelope:
+    - envelope_mean
+    - envelope_std
+    - envelope_kurtosis
+    - envelope_skewness
+    - envelope_crest_factor
+    - envelope_bpfi_peak
+    - envelope_bpfo_peak
+    - envelope_bsf_peak
+
+# -----------------------------------------------------------------------------
+# Model Hyperparameters
+# -----------------------------------------------------------------------------
+models:
+  isolation_forest:
+    n_estimators: 200
+    contamination: 0.1 # expected fraction of anomalies in training set
+    max_samples: "auto"
+    random_state: 42
+
+  autoencoder:
+    encoder_dims: [64, 32, 16]
+    latent_dim: 8
+    learning_rate: 0.001
+    batch_size: 64
+    epochs: 100
+    patience: 10 # early stopping patience
+    threshold_percentile: 95 # reconstruction error percentile for anomaly threshold
+
+  gradient_boosting:
+    n_estimators: 500
+    max_depth: 5
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
+
+# -----------------------------------------------------------------------------
+# Evaluation
+# -----------------------------------------------------------------------------
+evaluation:
+  test_size: 0.2
+  cv_folds: 5
+  bootstrap_n: 1000 # Monte Carlo bootstrap iterations
+  bootstrap_ci: 0.95 # confidence interval level
+
+# -----------------------------------------------------------------------------
+# Visualisation
+# -----------------------------------------------------------------------------
+viz:
+  dpi: 150
+  figsize_wide: [14, 5]
+  figsize_square: [8, 8]
+  figsize_grid: [14, 10]
+  style: "seaborn-v0_8-whitegrid"
+  palette:
+    normal: "#2196F3"
+    inner_race: "#F44336"
+    outer_race: "#FF9800"
+    ball: "#4CAF50"
